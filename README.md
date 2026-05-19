@@ -115,6 +115,7 @@ Por ejemplo:
 
 ```html
 {% for libro in libros %}
+```
 
 ## 4. ¿Cuál es el flujo de datos entre un formulario HTML y la base de datos en Django?
 
