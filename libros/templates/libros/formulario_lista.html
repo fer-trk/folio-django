@@ -1,0 +1,38 @@
+{% extends "libros/base.html" %}
+
+{% block title %}{% if is_new %}Crear lista{% else %}Editar {{ reading_list.name }}{% endif %} — Folio{% endblock %}
+{% block body_class %}theme-dark-page{% endblock %}
+
+{% block content %}
+<div class="page-shell tools-page">
+    <a class="back-link" href="{% if is_new %}{% url 'listas_lectura' %}{% else %}{% url 'editar_lista' reading_list.pk %}{% endif %}"><span aria-hidden="true">←</span> Volver a mis listas</a>
+    <section class="tool-layout" aria-labelledby="list-form-title">
+        <div class="tool-intro">
+            <p class="eyebrow"><span class="eyebrow-line"></span> UNA COLECCIÓN PROPIA</p>
+            <h1 id="list-form-title">{% if is_new %}Dale forma a <em>una idea.</em>{% else %}Tu lista, <em>a tu manera.</em>{% endif %}</h1>
+            <p>Elige libros de tu propia biblioteca. Una lista es privada y puedes cambiarla siempre que quieras.</p>
+            {% if not is_new %}<a class="text-action" href="{% url 'eliminar_lista' reading_list.pk %}">Eliminar esta lista</a>{% endif %}
+        </div>
+        <div class="tool-card">
+            <p class="eyebrow eyebrow-dark">DETALLES DE LA LISTA</p>
+            <form method="post">
+                {% csrf_token %}
+                {% include "libros/partials/form_errors.html" %}
+                {% for field in form %}
+                    <div class="field-group field-{{ field.name }}{% if field.name == 'description' or field.name == 'books' %} field-wide{% endif %}">
+                        {{ field.label_tag }}
+                        {% if field.field.required %}<span class="required-mark" aria-hidden="true">· obligatorio</span>{% endif %}
+                        {{ field }}
+                        {% if field.help_text %}<div class="field-help" id="help-{{ field.name }}">{{ field.help_text }}</div>{% endif %}
+                        {% if field.errors %}<ul class="field-error" id="error-{{ field.name }}">{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                {% endfor %}
+                <div class="form-actions">
+                    <button class="button button-dark" type="submit">{% if is_new %}Crear lista{% else %}Guardar cambios{% endif %} <span aria-hidden="true">↗</span></button>
+                    <a class="button button-outline" href="{% url 'listas_lectura' %}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

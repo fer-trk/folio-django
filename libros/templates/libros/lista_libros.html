@@ -34,6 +34,58 @@
         <span class="summary-flower" aria-hidden="true">✳</span>
     </section>
 
+    <section class="reader-dashboard" aria-label="Objetivo y estadísticas de lectura">
+        <div class="goal-card">
+            <p class="eyebrow eyebrow-dark">TU META · {{ year }}</p>
+            <div class="goal-heading">
+                <h2>{{ stats.read_this_year }} <span>/ {{ goal.target_books }}</span></h2>
+                <a class="text-action" href="{% url 'objetivo_lectura' %}">Ajustar objetivo <span aria-hidden="true">↗</span></a>
+            </div>
+            <p class="goal-copy">
+                {% if goal_remaining %}
+                    Te faltan {{ goal_remaining }} {% if goal_remaining == 1 %}libro{% else %}libros{% endif %} para llegar a tu meta.
+                {% else %}
+                    ¡Has alcanzado tu objetivo de lectura!
+                {% endif %}
+            </p>
+            <div class="goal-track" role="progressbar" aria-label="Progreso del objetivo anual" aria-valuemin="0" aria-valuemax="{{ goal.target_books }}" aria-valuenow="{{ goal_progress_books }}">
+                <span style="width: {{ goal_progress }}%"></span>
+            </div>
+        </div>
+        <div class="reader-stats" aria-label="Estadísticas de tu biblioteca">
+            <div><span class="reader-stat-value">{{ stats.read }}</span><span class="reader-stat-label">Leídos en total</span></div>
+            <div><span class="reader-stat-value">{{ stats.genre_count }}</span><span class="reader-stat-label">Géneros explorados</span></div>
+            <div><span class="reader-stat-value">{% if stats.average_rating %}{{ stats.average_rating|floatformat:1 }}{% else %}—{% endif %}</span><span class="reader-stat-label">Valoración media</span></div>
+        </div>
+    </section>
+
+    <section class="recommendation-section" aria-labelledby="recommendation-title">
+        <div class="catalog-heading">
+            <div>
+                <p class="eyebrow">UNA PISTA PARA SEGUIR</p>
+                <h2 id="recommendation-title">¿Qué leer después?</h2>
+            </div>
+            <a class="text-action" href="{% url 'listas_lectura' %}">Ver mis listas <span aria-hidden="true">↗</span></a>
+        </div>
+        {% if recommendations %}
+            <div class="recommendation-grid">
+                {% for recommendation in recommendations %}
+                    <article class="recommendation-card">
+                        <span class="recommendation-genre">{% if recommendation.book.genre %}{{ recommendation.book.genre.name }}{% else %}POR LEER{% endif %}</span>
+                        <h3><a href="{% url 'detalle_libro' recommendation.book.pk %}">{{ recommendation.book.titulo }}</a></h3>
+                        <p>{{ recommendation.book.autor }}</p>
+                        <p class="recommendation-reason">{{ recommendation.reason }}</p>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="recommendation-empty">
+                <p>Aún no tienes lecturas pendientes. Guarda un título para recibir sugerencias de tu propia colección.</p>
+                <a class="button button-outline" href="{% url 'crear_libro' %}">Añadir un libro <span aria-hidden="true">↗</span></a>
+            </div>
+        {% endif %}
+    </section>
+
     <section class="catalog-section" aria-labelledby="catalog-title">
         <div class="catalog-heading">
             <div>

@@ -45,6 +45,38 @@
                     <div><p class="eyebrow eyebrow-dark">NOTA PERSONAL · SOLO PARA TI</p><p>{{ libro.review|linebreaksbr }}</p></div>
                 </section>
             {% endif %}
+            <section class="personal-notes" aria-labelledby="personal-notes-title">
+                <div class="catalog-heading">
+                    <div>
+                        <p class="eyebrow eyebrow-dark">TU ARCHIVO PRIVADO</p>
+                        <h2 id="personal-notes-title">Notas y citas</h2>
+                    </div>
+                    <a class="text-action" href="{% url 'crear_nota' libro.id %}">Añadir nota <span aria-hidden="true">＋</span></a>
+                </div>
+                {% if notes %}
+                    <div class="personal-note-list">
+                        {% for note in notes %}
+                            <article class="personal-note">
+                                <p class="personal-note-kind">{{ note.get_kind_display }}{% if note.location %} · {{ note.location }}{% endif %}</p>
+                                <p>{{ note.body|linebreaksbr }}</p>
+                                <div class="personal-note-actions">
+                                    <a href="{% url 'editar_nota' libro.id note.id %}">Editar {{ note.get_kind_display|lower }}</a>
+                                    <a href="{% url 'eliminar_nota' libro.id note.id %}">Eliminar {{ note.get_kind_display|lower }}</a>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-inline">Todavía no has guardado notas ni citas para este libro.</p>
+                {% endif %}
+            </section>
+            {% if libro.tags.all %}
+                <section class="book-tags" aria-label="Tus etiquetas">
+                    <h2>Mis etiquetas</h2>
+                    {% for tag in libro.tags.all %}<span class="tag-chip">{{ tag.name }}</span>{% endfor %}
+                    <a class="text-action" href="{% url 'gestionar_etiquetas' %}">Gestionar etiquetas</a>
+                </section>
+            {% endif %}
             <div class="detail-actions">
                 <a class="button button-dark" href="{% url 'editar_libro' libro.id %}">Editar ficha <span aria-hidden="true">↗</span></a>
                 <a class="button button-outline" href="{% url 'eliminar_libro' libro.id %}">Retirar de mi biblioteca</a>

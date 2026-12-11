@@ -1,0 +1,40 @@
+{% extends "libros/base.html" %}
+
+{% block title %}Mi objetivo de lectura — Folio{% endblock %}
+{% block body_class %}theme-dark-page{% endblock %}
+
+{% block content %}
+<div class="page-shell tools-page">
+    <a class="back-link" href="{% url 'lista_libros' %}"><span aria-hidden="true">←</span> Volver a mi biblioteca</a>
+    <section class="tool-layout" aria-labelledby="goal-title">
+        <div class="tool-intro">
+            <p class="eyebrow"><span class="eyebrow-line"></span> UN AÑO, A TU RITMO</p>
+            <h1 id="goal-title">Tu objetivo de <em>lectura.</em></h1>
+            <p>Cuenta cada libro que marques como leído este año. Puedes cambiar la meta cuando quieras.</p>
+            <div class="goal-year-summary">
+                <strong>{{ completed }}</strong>
+                <span>de {{ goal.target_books }} libros completados en {{ year }}</span>
+                <span>Te faltan {{ remaining }} {% if remaining == 1 %}libro{% else %}libros{% endif %}.</span>
+            </div>
+        </div>
+        <div class="tool-card">
+            <p class="eyebrow eyebrow-dark">TU META ANUAL</p>
+            <h2>¿Cuántos libros te gustaría leer?</h2>
+            <form method="post">
+                {% csrf_token %}
+                {% include "libros/partials/form_errors.html" %}
+                <div class="field-group">
+                    {{ form.target_books.label_tag }}
+                    {{ form.target_books }}
+                    <div class="field-help" id="help-target_books">{{ form.target_books.help_text }}</div>
+                    {% if form.target_books.errors %}<ul class="field-error" id="error-target_books">{% for error in form.target_books.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                </div>
+                <div class="form-actions">
+                    <button class="button button-dark" type="submit">Guardar objetivo <span aria-hidden="true">↗</span></button>
+                    <a class="button button-outline" href="{% url 'lista_libros' %}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

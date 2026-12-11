@@ -1,0 +1,46 @@
+{% extends "libros/base.html" %}
+
+{% block title %}Mis listas — Folio{% endblock %}
+{% block body_class %}theme-dark-page{% endblock %}
+
+{% block content %}
+<div class="page-shell tools-page">
+    <a class="back-link" href="{% url 'lista_libros' %}"><span aria-hidden="true">←</span> Volver a mi biblioteca</a>
+    <section aria-labelledby="lists-title">
+        <div class="tools-heading">
+            <div>
+                <p class="eyebrow"><span class="eyebrow-line"></span> COLECCIONES A TU MANERA</p>
+                <h1 id="lists-title">Mis listas<span class="lime-period">.</span></h1>
+                <p>Agrupa los libros de tu biblioteca para cada momento, idea o estado de ánimo.</p>
+            </div>
+            <div class="tools-actions">
+                <a class="button button-outline" href="{% url 'gestionar_etiquetas' %}">Gestionar etiquetas</a>
+                <a class="button button-dark" href="{% url 'crear_lista' %}">Crear una lista <span aria-hidden="true">＋</span></a>
+            </div>
+        </div>
+        {% if reading_lists %}
+            <div class="reading-list-grid">
+                {% for reading_list in reading_lists %}
+                    <article class="reading-list-card">
+                        <p class="eyebrow eyebrow-dark">LISTA PERSONAL</p>
+                        <h2><a href="{% url 'editar_lista' reading_list.pk %}">{{ reading_list.name }}</a></h2>
+                        {% if reading_list.description %}<p>{{ reading_list.description|linebreaksbr }}</p>{% else %}<p class="empty-inline">Sin descripción todavía.</p>{% endif %}
+                        <div class="reading-list-footer">
+                            <span>{{ reading_list.book_count }} {% if reading_list.book_count == 1 %}libro{% else %}libros{% endif %}</span>
+                            <a href="{% url 'editar_lista' reading_list.pk %}">Abrir lista <span aria-hidden="true">↗</span></a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state tool-empty">
+                <span class="empty-glyph" aria-hidden="true">✳</span>
+                <p class="eyebrow eyebrow-dark">UNA IDEA POR DESCUBRIR</p>
+                <h2>Aún no has creado listas.</h2>
+                <p>Prueba con “Para las vacaciones” o “Quiero releer”. Solo tú verás tus colecciones.</p>
+                <a class="button button-dark" href="{% url 'crear_lista' %}">Crear mi primera lista <span aria-hidden="true">↗</span></a>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

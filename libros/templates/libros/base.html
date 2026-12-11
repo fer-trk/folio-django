@@ -21,6 +21,7 @@
             <div class="nav-links">
                 {% if user.is_authenticated %}
                     <a class="nav-link" href="{% url 'lista_libros' %}"{% if request.resolver_match.url_name == "lista_libros" %} aria-current="page"{% endif %}>Mi biblioteca</a>
+                    <a class="nav-link" href="{% url 'listas_lectura' %}"{% if request.resolver_match.url_name == "listas_lectura" %} aria-current="page"{% endif %}>Mis listas</a>
                     <a class="nav-cta" href="{% url 'crear_libro' %}">
                         <span aria-hidden="true">＋</span> Añadir libro
                     </a>
@@ -30,8 +31,8 @@
                         <button class="nav-link nav-button" type="submit">Salir</button>
                     </form>
                 {% else %}
-                    <a class="nav-link" href="{% url 'login' %}">Entrar</a>
-                    <a class="nav-cta" href="{% url 'registro' %}">Crear mi biblioteca <span aria-hidden="true">↗</span></a>
+                    <a class="nav-link" href="{% url 'login' %}">Iniciar sesión</a>
+                    <a class="nav-cta" href="{% url 'registro' %}">Crear usuario <span aria-hidden="true">↗</span></a>
                 {% endif %}
             </div>
         </nav>

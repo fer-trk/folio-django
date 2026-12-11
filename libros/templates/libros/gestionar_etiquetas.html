@@ -1,0 +1,53 @@
+{% extends "libros/base.html" %}
+
+{% block title %}Mis etiquetas — Folio{% endblock %}
+{% block body_class %}theme-dark-page{% endblock %}
+
+{% block content %}
+<div class="page-shell tools-page">
+    <a class="back-link" href="{% url 'listas_lectura' %}"><span aria-hidden="true">←</span> Volver a mis listas</a>
+    <section aria-labelledby="tags-title">
+        <div class="tools-heading">
+            <div>
+                <p class="eyebrow"><span class="eyebrow-line"></span> PALABRAS QUE ORDENAN</p>
+                <h1 id="tags-title">Mis etiquetas<span class="lime-period">.</span></h1>
+                <p>Crea etiquetas y asígnalas a tus libros desde la ficha de cada uno. Solo tú puedes verlas.</p>
+            </div>
+        </div>
+        <div class="tag-manager">
+            <div class="tool-card">
+                <p class="eyebrow eyebrow-dark">NUEVA ETIQUETA</p>
+                <form method="post">
+                    {% csrf_token %}
+                    {% include "libros/partials/form_errors.html" %}
+                    <div class="field-group">
+                        {{ form.name.label_tag }}
+                        {{ form.name }}
+                        {% if form.name.errors %}<ul class="field-error" id="error-name">{% for error in form.name.errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+                    </div>
+                    <button class="button button-dark" type="submit">Crear etiqueta <span aria-hidden="true">＋</span></button>
+                </form>
+            </div>
+            <div class="tool-card">
+                <p class="eyebrow eyebrow-dark">ETIQUETAS GUARDADAS</p>
+                {% if tags %}
+                    <ul class="tag-manager-list">
+                        {% for tag in tags %}
+                            <li>
+                                <span><strong>{{ tag.name }}</strong><small>{{ tag.book_count }} {% if tag.book_count == 1 %}libro{% else %}libros{% endif %}</small></span>
+                                <form method="post" action="{% url 'eliminar_etiqueta' tag.pk %}">
+                                    {% csrf_token %}
+                                    <button class="button button-outline" type="submit" aria-label="Eliminar etiqueta {{ tag.name }}">Eliminar</button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <p class="field-help">Eliminar una etiqueta la quita de los libros asociados, pero no elimina los libros.</p>
+                {% else %}
+                    <p class="empty-inline">Todavía no tienes etiquetas. Cuando crees una, podrás elegirla al editar un libro.</p>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+</div>
+{% endblock %}

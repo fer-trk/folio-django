@@ -13,7 +13,7 @@ from django.urls import reverse
 from PIL import Image
 
 from .forms import BookForm
-from .models import Genre, Libro, validate_isbn
+from .models import BookNote, BookTag, Genre, Libro, ReadingGoal, ReadingList, validate_isbn
 
 
 FOLIO_CSS = Path(__file__).resolve().parent / "static" / "libros" / "css" / "folio.css"
@@ -305,16 +305,191 @@ class LibraryFlowTests(TestCase):
 
         self.client.force_login(self.reader)
         book = self.create_book()
+        tag = BookTag.objects.create(owner=self.reader, name="Favoritos")
+        book.tags.add(tag)
+        reading_list = ReadingList.objects.create(owner=self.reader, name="Para releer")
+        reading_list.books.add(book)
+        note = BookNote.objects.create(
+            owner=self.reader,
+            book=book,
+            kind=BookNote.Kind.QUOTE,
+            body="Una cita accesible.",
+        )
         protected_responses = (
             self.client.get(reverse("lista_libros")),
             self.client.get(reverse("detalle_libro", args=[book.pk])),
             self.client.get(reverse("crear_libro")),
             self.client.get(reverse("editar_libro", args=[book.pk])),
             self.client.get(reverse("eliminar_libro", args=[book.pk])),
+            self.client.get(reverse("objetivo_lectura")),
+            self.client.get(reverse("listas_lectura")),
+            self.client.get(reverse("crear_lista")),
+            self.client.get(reverse("editar_lista", args=[reading_list.pk])),
+            self.client.get(reverse("eliminar_lista", args=[reading_list.pk])),
+            self.client.get(reverse("gestionar_etiquetas")),
+            self.client.get(reverse("crear_nota", args=[book.pk])),
+            self.client.get(reverse("editar_nota", args=[book.pk, note.pk])),
+            self.client.get(reverse("eliminar_nota", args=[book.pk, note.pk])),
         )
         for response in protected_responses:
             with self.subTest(path=response.request["PATH_INFO"]):
                 self.assert_accessible_page_shell(response)
+
+    def test_goal_progress_and_statistics_count_only_owned_books_completed_this_year(self):
+        completed_book = self.create_book(status=Libro.ReadingStatus.READ, rating=4)
+        other_book = self.create_book(
+            owner=self.other_reader,
+            status=Libro.ReadingStatus.READ,
+            rating=5,
+            isbn=isbn13(91),
+        )
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse("lista_libros"))
+        self.assertEqual(response.context["stats"]["read_this_year"], 1)
+        self.assertEqual(response.context["stats"]["read"], 1)
+        self.assertEqual(response.context["stats"]["average_rating"], 4)
+        self.assertEqual(response.context["goal"].target_books, 12)
+        self.assertIsNotNone(completed_book.read_at)
+        self.assertIsNotNone(other_book.read_at)
+
+        response = self.client.post(reverse("objetivo_lectura"), {"target_books": "2"})
+        self.assertRedirects(response, reverse("lista_libros"))
+        goal = ReadingGoal.objects.get(owner=self.reader)
+        self.assertEqual(goal.target_books, 2)
+
+        response = self.client.post(reverse("objetivo_lectura"), {"target_books": "0"})
+        self.assertEqual(response.status_code, 200)
+        goal.refresh_from_db()
+        self.assertEqual(goal.target_books, 2)
+
+        completed_book.status = Libro.ReadingStatus.TO_READ
+        completed_book.save()
+        self.assertIsNone(completed_book.read_at)
+
+    def test_recommendations_use_owned_books_and_favor_genres_in_reading_history(self):
+        other_genre, _ = Genre.objects.get_or_create(name="Romance")
+        self.create_book(status=Libro.ReadingStatus.READ, rating=5)
+        preferred = self.create_book(titulo="La próxima aventura")
+        other_pending = self.create_book(titulo="Un misterio pendiente", genre=other_genre)
+        self.create_book(owner=self.other_reader, titulo="Libro ajeno", isbn=isbn13(92))
+        self.client.force_login(self.reader)
+
+        response = self.client.get(reverse("lista_libros"))
+        recommendations = response.context["recommendations"]
+        recommended_books = [item["book"] for item in recommendations]
+        self.assertEqual(recommended_books[0], preferred)
+        self.assertIn(other_pending, recommended_books)
+        self.assertTrue(all(book.owner_id == self.reader.pk for book in recommended_books))
+        self.assertTrue(
+            all(book.status == Libro.ReadingStatus.TO_READ for book in recommended_books)
+        )
+
+    def test_private_book_notes_support_crud_and_reject_other_users(self):
+        book = self.create_book()
+        other_book = self.create_book(owner=self.other_reader, isbn=isbn13(93))
+        invalid_note = BookNote(
+            owner=self.reader,
+            book=other_book,
+            kind=BookNote.Kind.NOTE,
+            body="No debe guardarse.",
+        )
+        with self.assertRaises(ValidationError):
+            invalid_note.save()
+
+        self.client.force_login(self.reader)
+        response = self.client.post(
+            reverse("crear_nota", args=[book.pk]),
+            {"kind": BookNote.Kind.QUOTE, "body": "Una frase que quiero recordar.", "location": "p. 18"},
+        )
+        self.assertRedirects(response, reverse("detalle_libro", args=[book.pk]))
+        note = BookNote.objects.get(book=book, owner=self.reader)
+        self.assertContains(self.client.get(reverse("detalle_libro", args=[book.pk])), note.body)
+        self.assertEqual(note.location, "p. 18")
+
+        response = self.client.post(
+            reverse("editar_nota", args=[book.pk, note.pk]),
+            {"kind": BookNote.Kind.NOTE, "body": "Mi reflexión privada.", "location": ""},
+        )
+        self.assertRedirects(response, reverse("detalle_libro", args=[book.pk]))
+        note.refresh_from_db()
+        self.assertEqual(note.body, "Mi reflexión privada.")
+
+        self.client.force_login(self.other_reader)
+        self.assertEqual(self.client.get(reverse("editar_nota", args=[book.pk, note.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("eliminar_nota", args=[book.pk, note.pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("crear_nota", args=[other_book.pk])).status_code, 200)
+
+        self.client.force_login(self.reader)
+        response = self.client.post(reverse("eliminar_nota", args=[book.pk, note.pk]))
+        self.assertRedirects(response, reverse("detalle_libro", args=[book.pk]))
+        self.assertFalse(BookNote.objects.filter(pk=note.pk).exists())
+
+    def test_custom_tags_and_reading_lists_only_accept_the_owners_books(self):
+        book = self.create_book(titulo="Un libro propio")
+        other_book = self.create_book(owner=self.other_reader, isbn=isbn13(94))
+        self.client.force_login(self.reader)
+
+        response = self.client.post(reverse("gestionar_etiquetas"), {"name": "  Para releer  "})
+        self.assertRedirects(response, reverse("gestionar_etiquetas"))
+        tag = BookTag.objects.get(owner=self.reader, name="Para releer")
+        other_tag = BookTag.objects.create(owner=self.other_reader, name="Privada")
+
+        response = self.client.post(
+            reverse("editar_libro", args=[book.pk]),
+            self.valid_book_form_data(
+                titulo=book.titulo,
+                isbn=book.isbn,
+                tags=[str(tag.pk)],
+            ),
+        )
+        self.assertRedirects(response, reverse("detalle_libro", args=[book.pk]))
+        book.refresh_from_db()
+        self.assertEqual(list(book.tags.all()), [tag])
+
+        response = self.client.post(
+            reverse("editar_libro", args=[book.pk]),
+            self.valid_book_form_data(
+                titulo=book.titulo,
+                isbn=book.isbn,
+                tags=[str(other_tag.pk)],
+            ),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(book.tags.all()), [tag])
+
+        response = self.client.post(
+            reverse("crear_lista"),
+            {"name": "Para el verano", "description": "Lecturas tranquilas", "books": [str(book.pk)]},
+        )
+        self.assertEqual(response.status_code, 302)
+        reading_list = ReadingList.objects.get(owner=self.reader, name="Para el verano")
+        self.assertEqual(list(reading_list.books.all()), [book])
+
+        response = self.client.post(
+            reverse("editar_lista", args=[reading_list.pk]),
+            {"name": reading_list.name, "description": reading_list.description, "books": [str(other_book.pk)]},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(reading_list.books.all()), [book])
+
+        self.client.force_login(self.other_reader)
+        self.assertEqual(self.client.get(reverse("editar_lista", args=[reading_list.pk])).status_code, 404)
+        self.assertEqual(
+            self.client.post(reverse("eliminar_etiqueta", args=[tag.pk])).status_code,
+            404,
+        )
+
+        self.client.force_login(self.reader)
+        response = self.client.post(reverse("eliminar_etiqueta", args=[tag.pk]))
+        self.assertRedirects(response, reverse("gestionar_etiquetas"))
+        self.assertFalse(BookTag.objects.filter(pk=tag.pk).exists())
+        self.assertFalse(book.tags.filter(pk=tag.pk).exists())
+
+        response = self.client.post(reverse("eliminar_lista", args=[reading_list.pk]))
+        self.assertRedirects(response, reverse("listas_lectura"))
+        self.assertFalse(ReadingList.objects.filter(pk=reading_list.pk).exists())
+        self.assertTrue(Libro.objects.filter(pk=book.pk, owner=self.reader).exists())
 
     def test_invalid_book_submission_exposes_linked_errors_and_focus_target(self):
         self.client.force_login(self.reader)
@@ -342,6 +517,34 @@ class LibraryFlowTests(TestCase):
             {"username": "ines", "password": "Folio-reader!2026"},
         )
         self.assertRedirects(response, reverse("lista_libros"))
+
+    def test_signed_out_navigation_has_distinct_auth_actions_and_one_landing_cta(self):
+        response = self.client.get(reverse("inicio"))
+        parser = AccessibilityMarkupParser()
+        parser.feed(response.content.decode(response.charset))
+        links = [
+            ("".join(link["text"]).strip(), link["attrs"].get("href"))
+            for link in parser.links
+        ]
+
+        self.assertIn(("Iniciar sesión", reverse("login")), links)
+        self.assertIn(("Crear usuario ↗", reverse("registro")), links)
+        signup_ctas = [href for text, href in links if text.startswith("Crear mi biblioteca")]
+        self.assertEqual(signup_ctas, [reverse("registro")])
+
+        signup_response = self.client.get(reverse("registro"))
+        self.assertContains(signup_response, "<title>Crear cuenta — Folio</title>")
+        self.assertContains(signup_response, ">Crear cuenta <span")
+        self.assertNotContains(signup_response, "Crear mi biblioteca")
+
+    def test_authenticated_navigation_keeps_library_and_account_actions(self):
+        self.client.force_login(self.reader)
+        response = self.client.get(reverse("lista_libros"))
+        self.assertContains(response, f'href="{reverse("lista_libros")}"')
+        self.assertContains(response, "Mi biblioteca")
+        self.assertContains(response, "Añadir libro")
+        self.assertContains(response, self.reader.username)
+        self.assertContains(response, ">Salir</button>")
 
     def test_owner_can_render_book_detail_and_management_pages(self):
         book = self.create_book()
