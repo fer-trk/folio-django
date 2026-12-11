@@ -1,0 +1,60 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171915">
+    <meta name="description" content="Folio, tu biblioteca personal para guardar cada historia.">
+    <title>{% block title %}Folio — tu biblioteca personal{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'libros/css/folio.css' %}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="site-header">
+        <nav class="nav-shell" aria-label="Navegación principal">
+            <a class="wordmark" href="{% url 'inicio' %}" aria-label="Folio, inicio">
+                <span class="wordmark-icon" aria-hidden="true">F</span>
+                <span>folio<span class="wordmark-period">.</span></span>
+            </a>
+            <div class="nav-links">
+                {% if user.is_authenticated %}
+                    <a class="nav-link" href="{% url 'lista_libros' %}">Mi biblioteca</a>
+                    <a class="nav-cta" href="{% url 'crear_libro' %}">
+                        <span aria-hidden="true">＋</span> Añadir libro
+                    </a>
+                    <span class="nav-user">{{ user.username }}</span>
+                    <form class="logout-form" action="{% url 'logout' %}" method="post">
+                        {% csrf_token %}
+                        <button class="nav-link nav-button" type="submit">Salir</button>
+                    </form>
+                {% else %}
+                    <a class="nav-link" href="{% url 'login' %}">Entrar</a>
+                    <a class="nav-cta" href="{% url 'registro' %}">Crear mi biblioteca <span aria-hidden="true">↗</span></a>
+                {% endif %}
+            </div>
+        </nav>
+    </header>
+
+    {% if messages %}
+        <div class="message-stack" aria-live="polite">
+            {% for message in messages %}
+                <div class="message message-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <main id="contenido">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <a class="wordmark wordmark-small" href="{% url 'inicio' %}">
+            <span class="wordmark-icon" aria-hidden="true">F</span><span>folio<span class="wordmark-period">.</span></span>
+        </a>
+        <p>Un lugar propio para todas las historias que te encuentran.</p>
+        <span class="footer-note">HECHO PARA LEER DESPACIO <span aria-hidden="true">✳</span></span>
+    </footer>
+</body>
+</html>

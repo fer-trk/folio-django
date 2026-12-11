@@ -1,14 +1,56 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>{{ libro.titulo }}</title>
-</head>
-<body>
-    <h1>{{ libro.titulo }}</h1>
-    <p>Autor: {{ libro.autor }}</p>
-    <p>Descripción: {{ libro.descripcion }}</p>
-    <p>Fecha de publicación: {{ libro.fecha_publicacion }}</p>
-    <p>ISBN: {{ libro.isbn }}</p>
-    <a href="{% url 'lista_libros' %}">Volver a la lista</a>
-</body>
-</html>
+{% extends "libros/base.html" %}
+
+{% block title %}{{ libro.titulo }} — Folio{% endblock %}
+
+{% block content %}
+<div class="page-shell detail-page">
+    <a class="back-link" href="{% url 'lista_libros' %}"><span aria-hidden="true">←</span> Volver a mi biblioteca</a>
+    <article class="detail-layout">
+        <div class="detail-cover-wrap">
+            {% if libro.cover %}
+                <img class="detail-cover" src="{{ libro.cover.url }}" alt="Cubierta de {{ libro.titulo }}">
+            {% else %}
+                <div class="detail-cover cover-fallback cover-tone-2" role="img" aria-label="Sin imagen de cubierta para {{ libro.titulo }}">
+                    <span class="fallback-mark" aria-hidden="true">✳</span>
+                    <span class="fallback-title">{{ libro.titulo }}</span>
+                    <span class="fallback-author">{{ libro.autor }}</span>
+                    <span class="fallback-rule"></span>
+                    <span class="fallback-brand">FOLIO&nbsp; / &nbsp;{{ libro.id|stringformat:"02d" }}</span>
+                </div>
+            {% endif %}
+            <span class="cover-note"><span aria-hidden="true">✳</span> PARTE DE TU HISTORIA</span>
+        </div>
+        <div class="detail-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> {% if libro.genre %}{{ libro.genre.name|upper }}{% else %}SIN GÉNERO{% endif %}</p>
+            <div class="detail-title-row">
+                <h1>{{ libro.titulo }}</h1>
+                <span class="detail-status shelf-{{ libro.status }}">{{ libro.get_status_display }}</span>
+            </div>
+            <p class="detail-author">Por <span>{{ libro.autor }}</span></p>
+            <div class="detail-rule"></div>
+            <dl class="book-facts">
+                <div><dt>PUBLICADO</dt><dd>{{ libro.fecha_publicacion|date:"Y" }}</dd></div>
+                <div><dt>ISBN</dt><dd>{{ libro.isbn }}</dd></div>
+                {% if libro.rating %}<div><dt>MI VALORACIÓN</dt><dd class="detail-rating">★ {{ libro.rating }} <span>/ 5</span></dd></div>{% endif %}
+            </dl>
+            {% if libro.descripcion %}
+                <section class="detail-text">
+                    <h2>Sobre el libro</h2>
+                    <p>{{ libro.descripcion|linebreaksbr }}</p>
+                </section>
+            {% endif %}
+            {% if libro.review %}
+                <section class="review-note">
+                    <span class="review-quote" aria-hidden="true">“</span>
+                    <div><p class="eyebrow eyebrow-dark">NOTA PERSONAL · SOLO PARA TI</p><p>{{ libro.review|linebreaksbr }}</p></div>
+                </section>
+            {% endif %}
+            <div class="detail-actions">
+                <a class="button button-dark" href="{% url 'editar_libro' libro.id %}">Editar ficha <span aria-hidden="true">↗</span></a>
+                <a class="button button-outline" href="{% url 'eliminar_libro' libro.id %}">Retirar de mi biblioteca</a>
+            </div>
+            <p class="detail-added">AÑADIDO A TU BIBLIOTECA EL {{ libro.created_at|date:"j F Y"|upper }}</p>
+        </div>
+    </article>
+</div>
+{% endblock %}

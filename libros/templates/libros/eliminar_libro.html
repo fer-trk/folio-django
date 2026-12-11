@@ -1,15 +1,20 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Eliminar {{ libro.titulo }}</title>
-</head>
-<body>
-    <h1>Eliminar {{ libro.titulo }}</h1>
-    <p>¿Estás seguro de que quieres eliminar este libro?</p>
-    <form method="post">
-        {% csrf_token %}
-        <button type="submit">Sí, eliminar</button>
-    </form>
-    <a href="{% url 'detalle_libro' libro.id %}">Cancelar</a>
-</body>
-</html>
+{% extends "libros/base.html" %}
+
+{% block title %}Retirar {{ libro.titulo }} — Folio{% endblock %}
+
+{% block content %}
+<div class="page-shell confirm-page">
+    <div class="confirm-card">
+        <span class="confirm-symbol" aria-hidden="true">✳</span>
+        <p class="eyebrow eyebrow-dark">UNA DECISIÓN PEQUEÑA</p>
+        <h1>¿Retiramos <em>{{ libro.titulo }}</em>?</h1>
+        <p>Este libro dejará tu biblioteca personal. Esta acción no se puede deshacer.</p>
+        <div class="confirm-book">{{ libro.autor }} <span>·</span> {{ libro.get_status_display }}</div>
+        <form method="post" class="confirm-actions">
+            {% csrf_token %}
+            <button class="button button-danger" type="submit">Sí, retirar libro</button>
+            <a class="button button-outline" href="{% url 'detalle_libro' libro.id %}">No, conservarlo</a>
+        </form>
+    </div>
+</div>
+{% endblock %}

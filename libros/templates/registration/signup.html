@@ -1,0 +1,35 @@
+{% extends "libros/base.html" %}
+
+{% block title %}Crear mi biblioteca — Folio{% endblock %}
+
+{% block content %}
+<section class="auth-page page-shell signup-page">
+    <div class="auth-aside">
+        <span class="auth-star" aria-hidden="true">✳</span>
+        <p class="eyebrow"><span class="eyebrow-line"></span> EMPIEZA POR AQUÍ</p>
+        <h1>Una página<br>en <em>blanco.</em></h1>
+        <p>Y todos los mundos que quieras dentro. Tu biblioteca empieza contigo.</p>
+        <span class="auth-edition">FOLIO — TU ESPACIO, TUS REGLAS</span>
+    </div>
+    <div class="auth-card">
+        <p class="eyebrow eyebrow-dark">UN RINCÓN PARA TUS LIBROS</p>
+        <h2>Crea tu espacio.</h2>
+        <p class="auth-helper">Solo necesitas unos datos para empezar.</p>
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form %}
+                <div class="field-group">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.name == "username" %}<p class="field-help">Este nombre aparecerá en tu saludo personal.</p>{% endif %}
+                    {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+                    {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+                </div>
+            {% endfor %}
+            <button class="button button-dark auth-submit" type="submit">Crear mi biblioteca <span aria-hidden="true">↗</span></button>
+        </form>
+        <p class="auth-switch">¿Ya tienes una cuenta? <a href="{% url 'login' %}">Entra aquí <span aria-hidden="true">→</span></a></p>
+    </div>
+</section>
+{% endblock %}

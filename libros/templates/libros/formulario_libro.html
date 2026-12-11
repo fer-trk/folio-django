@@ -1,0 +1,52 @@
+{% extends "libros/base.html" %}
+
+{% block title %}{% if is_new %}Añadir un libro{% else %}Editar {{ libro.titulo }}{% endif %} — Folio{% endblock %}
+
+{% block content %}
+<div class="page-shell form-page">
+    <a class="back-link" href="{% if is_new %}{% url 'lista_libros' %}{% else %}{% url 'detalle_libro' libro.id %}{% endif %}">
+        <span aria-hidden="true">←</span> {% if is_new %}Volver a mi biblioteca{% else %}Volver a la ficha{% endif %}
+    </a>
+    <div class="form-layout">
+        <aside class="form-aside">
+            <p class="eyebrow"><span class="eyebrow-line"></span> {% if is_new %}UNA NUEVA HISTORIA{% else %}TU FICHA, A TU MANERA{% endif %}</p>
+            <h1>{% if is_new %}Hazle sitio a <em>otro mundo.</em>{% else %}Cada detalle <em>cuenta.</em>{% endif %}</h1>
+            <p>{% if is_new %}Guarda ese libro que acaba de encontrarte. El resto de los detalles puede esperar.{% else %}Actualiza los datos, cambia de estantería o deja una nota para tu yo del futuro.{% endif %}</p>
+            <div class="aside-annotation"><span aria-hidden="true">✳</span> Lo que escribas aquí es solo tuyo.</div>
+            <div class="aside-index">FOLIO <span>—</span> ARCHIVO PERSONAL</div>
+        </aside>
+        <section class="form-panel" aria-labelledby="book-form-title">
+            <div class="form-panel-heading">
+                <div><p class="eyebrow eyebrow-dark">FICHA DE LECTURA</p><h2 id="book-form-title">{% if is_new %}Nuevo libro{% else %}Editar libro{% endif %}</h2></div>
+                <span class="form-index" aria-hidden="true">{% if is_new %}01{% else %}↗{% endif %}</span>
+            </div>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                    <div class="form-errors" role="alert">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <div class="form-grid">
+                    {% for field in form %}
+                        <div class="field-group field-{{ field.name }}{% if field.name == 'descripcion' or field.name == 'review' or field.name == 'cover' %} field-wide{% endif %}">
+                            {{ field.label_tag }}
+                            {{ field }}
+                            {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+                            {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if libro.cover %}
+                    <div class="current-cover">
+                        <img src="{{ libro.cover.url }}" alt="Cubierta actual de {{ libro.titulo }}">
+                        <p>La cubierta actual se conserva si no eliges otra.</p>
+                    </div>
+                {% endif %}
+                <div class="form-actions">
+                    <button class="button button-dark" type="submit">{% if is_new %}Guardar en mi biblioteca{% else %}Guardar cambios{% endif %} <span aria-hidden="true">↗</span></button>
+                    <a class="button button-quiet" href="{% if is_new %}{% url 'lista_libros' %}{% else %}{% url 'detalle_libro' libro.id %}{% endif %}">Cancelar</a>
+                </div>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}

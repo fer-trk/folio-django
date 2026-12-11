@@ -1,197 +1,83 @@
-# CRUD_con_Django
+# Folio — biblioteca personal
 
-## 1. ¿Qué es un CRUD y cuál es su propósito en el desarrollo de aplicaciones web?
+Folio transforma el CRUD original de libros en un espacio de lectura personal: una colección privada para guardar títulos, ordenar lecturas y conservar notas propias. Está construido con Django y una interfaz editorial de alto contraste, adaptable a pantallas pequeñas y sin dependencias de diseño alojadas externamente.
 
-CRUD es un acrónimo de las cuatro operaciones básicas que suelen realizarse sobre una base de datos:
+## Qué incluye
 
-- Create: crear información.
-- Read: leer o visualizar información.
-- Update: modificar información existente.
-- Delete: eliminar información.
+- Registro e inicio de sesión con cuentas de Django.
+- Libros privados por propietario: cada persona solo puede consultar, editar o retirar sus propios registros.
+- Estanterías **Por leer**, **Leyendo** y **Leídos**, con recuentos personales.
+- Géneros, búsqueda por título/autor/ISBN/género, filtros combinables y paginación.
+- ISBN-10 e ISBN-13 validados por checksum, normalizados y únicos.
+- Valoración personal de 1 a 5, reseña privada y cubiertas subidas como imágenes (máximo 5 MB).
+- Administración de Django para géneros y soporte operativo.
+- Migraciones que conservan las cuentas y libros existentes. Si la base antigua tiene exactamente una cuenta, esa cuenta recibe los libros históricos; si hay más de una, los libros sin propietario quedan preservados pero ocultos para proteger la privacidad.
 
-Cada letra en CRUD tiene un método de petición HTTP (HTTP request) correspondiente.
+## Requisitos
 
-- Create: POST
-- Read: GET
-- Update: PUT o PATCH
-- Delete: DELETE
+- Python 3.11, 3.12 o 3.13.
+- Dependencias fijadas en [`requirements.txt`](requirements.txt): Django 5.2 LTS y Pillow.
 
-El objetivo de un CRUD es permitir que una aplicación pueda gestionar datos de manera completa. La mayoría de las aplicaciones web utilizan esta lógica, aunque muchas veces no lo notemos.
-Por ejemplo, una aplicación como Spotify utiliza un CRUD cuando un usuario crea una playlist, visualiza canciones, modifica el nombre de la lista o elimina temas.
+## Puesta en marcha local
 
-En este proyecto, el CRUD se aplica sobre una lista de libros:
-- Crear un libro.
-- Ver los libros registrados.
-- Editar un libro.
-- Eliminar un libro.
+En Windows PowerShell:
 
-
----
-
-## 2. ¿Qué son los patrones de arquitectura en desarrollo de software?
-
-Los patrones de arquitectura son formas organizadas y reutilizables de estructurar una aplicación. Ayudan a separar responsabilidades dentro del proyecto para que el código sea más claro, mantenible y escalable.
-
-### ¿Qué es el patrón MVC?
-
-MVC significa Modelo - Vista - Controlador.
-
-- Modelo: administra los datos y la lógica de negocio.
-- Vista: muestra la información al usuario.
-- Controlador: recibe las acciones del usuario y conecta la vista con el modelo.
-
-Este patrón busca separar la lógica interna de la interfaz visual.
-
-### ¿Qué es el patrón MVT?
-
-MVT significa Modelo - Vista - Template.
-
-Es una adaptación de MVC utilizada por Django.
-
-- Modelo: define la estructura de los datos y la interacción con la base de datos.
-- Vista: contiene la lógica de la aplicación y procesa las solicitudes.
-- Template: representa la parte visual en HTML.
-
-### Diferencias entre MVC y MVT
-
-La principal diferencia es que en Django gran parte del trabajo que normalmente haría el controlador ya viene integrado en el framework.
-En MVC existe un controlador explícito, mientras que en MVT Django gestiona internamente gran parte de esa conexión.
-
-Además:
-- En MVC la vista suele contener lógica.
-- En Django el template se utiliza principalmente para mostrar información visual.
-
-### ¿Cuál de estos dos patrones usa Django?
-
-Django utiliza el patrón MVT.
-
----
-
-## 3. ¿Cómo se estructura un proyecto en Django?
-
-Un proyecto Django suele organizarse en aplicaciones. Cada aplicación se encarga de una funcionalidad concreta.
-En este proyecto se creó una aplicación llamada `libros`.
-Los archivos más importantes son:
-
-### Models
-
-Los modelos definen cómo se guardan los datos en la base de datos.
-
-Por ejemplo, el modelo `Libro` contiene campos como:
-
-- título
-- autor
-- descripción
-- fecha de publicación
-- ISBN
-
-### Views
-
-Las vistas contienen la lógica de la aplicación.
-Reciben solicitudes del usuario, interactúan con los modelos y devuelven una respuesta.
-Por ejemplo:
-- mostrar todos los libros
-- crear un nuevo libro
-- editar un libro existente
-- eliminar un libro
-
-### Templates
-
-Los templates son archivos HTML que muestran la información al usuario.
-Django permite insertar datos dinámicos dentro del HTML utilizando su propio lenguaje de templates.
-
-### URLs
-
-Las URLs conectan una dirección web con una vista.
-Por ejemplo:
-
-- `/libros/` → mostrar lista de libros.
-- `/libros/crear/` → crear libro.
-
-### ¿Para qué se usa el signo `%` en los templates?
-
-En Django se utiliza la sintaxis `{% %}` para escribir instrucciones dentro de los templates.
-Por ejemplo:
-
-```html
-{% for libro in libros %}
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
 ```
 
-## 4. ¿Cuál es el flujo de datos entre un formulario HTML y la base de datos en Django?
+En macOS o Linux, crea y activa el entorno con `python3 -m venv .venv` y `source .venv/bin/activate`; después ejecuta los mismos comandos de instalación y Django.
 
-El flujo funciona de la siguiente manera:
+Abre <http://127.0.0.1:8000/> para crear una cuenta. La biblioteca queda en `/biblioteca/`; `/libros/` conserva una redirección para la dirección antigua. Para administrar géneros desde `/admin/`, crea una cuenta administradora con `python manage.py createsuperuser`. La aplicación también incluye géneros iniciales.
 
-1. El usuario completa un formulario HTML.
-2. La información se envía mediante una petición HTTP.
-3. La vista recibe esos datos.
-4. Django valida la información mediante un formulario.
-5. El modelo guarda los datos en la base de datos.
-6. Django devuelve una respuesta.
-7. El template muestra la información actualizada.
+Por defecto, Django crea `db.sqlite3` y guarda las cubiertas en `media/`. Ambos directorios son datos locales ignorados por Git. En este repositorio se identificó el proyecto de nivel superior como la entrada activa; su base de datos local se conserva en el checkout, pero ya no forma parte del control de versiones. La copia duplicada `crud_python/` y los bytecode generados se retiraron.
 
-En este proyecto, cuando se crea un libro:
+## Configuración
 
-- el usuario completa el formulario,
-- la vista procesa los datos,
-- el modelo `Libro` guarda la información,
-- y luego la lista de libros se actualiza.
+Consulta [`.env.example`](.env.example) para las variables disponibles. Django no carga archivos `.env` por sí solo: configura estas variables en el entorno de ejecución o en la plataforma de despliegue.
 
----
+| Variable | Uso |
+| --- | --- |
+| `DJANGO_DEBUG` | `true` para desarrollo; usa `false` fuera del entorno local. |
+| `DJANGO_SECRET_KEY` | Clave privada obligatoria cuando `DJANGO_DEBUG=false`. No la guardes en el repositorio. |
+| `DJANGO_ALLOWED_HOSTS` | Hosts permitidos separados por comas. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Orígenes HTTPS de confianza separados por comas, por ejemplo `https://biblioteca.example.com`. |
+| `DATABASE_PATH` | Ruta opcional a una base SQLite distinta de `db.sqlite3`. |
+| `MEDIA_ROOT` | Directorio opcional y persistente para las cubiertas subidas. |
 
-## 5. ¿Qué herramientas o comandos ofrece Django para facilitar el desarrollo de un CRUD?
+Con `DJANGO_DEBUG=false` se activan la redirección HTTPS, las cookies seguras y HSTS. Antes de publicar, define la clave y los hosts correctos, aplica migraciones y revisa `python manage.py check --deploy`. SQLite y `media/` son adecuados para desarrollo y una instancia pequeña con almacenamiento persistente; una instalación de producción con varias instancias debería usar una base de datos y almacenamiento de medios administrados. No se configura ni despliega ningún servicio externo.
 
-### `startproject`
+## Demo y capturas
 
-Crea la estructura inicial del proyecto Django.
+Para una demo clara, crea una cuenta y añade varios libros con géneros y estados distintos; incluye al menos una cubierta para mostrar el tratamiento de imágenes y una reseña para enseñar la ficha personal. Captura `/biblioteca/` en escritorio y móvil, además de una ficha de detalle. Usa datos de ejemplo y evita mostrar nombres, correos o reseñas reales. No se distribuye una base de datos con cuentas precargadas.
 
-### `startapp`
+## Estructura y arquitectura
 
-Crea una nueva aplicación dentro del proyecto.
+El proyecto sigue el patrón MVT de Django:
 
-### `makemigrations`
+```text
+manage.py                    Entrada de comandos Django
+sistema_libros/              Configuración, rutas y puntos WSGI/ASGI
+libros/models.py             Libro, género, ISBN y reglas de cubiertas
+libros/forms.py              Formularios de libros y registro
+libros/views.py              Catálogo, autenticación y operaciones CRUD
+libros/templates/            Vistas compartidas, biblioteca y cuentas
+libros/static/libros/css/    Sistema visual responsive
+libros/migrations/           Esquema y migración de datos iniciales
+```
 
-Detecta cambios en los modelos y prepara migraciones.
+Las vistas filtran los libros por la cuenta autenticada antes de leer o modificar sus registros. Los formularios validan entradas, las plantillas escapan contenido por defecto y Django protege los POST mediante CSRF. Las cubiertas se guardan bajo `media/covers/<id-de-cuenta>/`.
 
-### `migrate`
+## Comprobaciones
 
-Aplica las migraciones en la base de datos.
+```powershell
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
+```
 
-### `runserver`
-
-Inicia el servidor local de desarrollo.
-
-### `ModelForm`
-
-Permite crear formularios automáticamente a partir de modelos.
-
-### `admin`
-
-Panel de administración incorporado por Django para gestionar datos de manera visual.
-
-### `createsuperuser`
-
-Crea un usuario administrador para acceder al panel de administración.
-
----
-
-## 6. ¿Cómo funciona el Admin de Django?
-
-Django incluye un panel de administración listo para usar.
-
-Este panel permite gestionar los datos almacenados en la base de datos sin necesidad de programar una interfaz desde cero.
-
-Desde el admin se pueden:
-
-- crear registros,
-- editarlos,
-- eliminarlos,
-- visualizarlos.
-
-Para acceder al admin es necesario:
-
-1. Crear un superusuario.
-2. Registrar el modelo en `admin.py`.
-3. Ejecutar el servidor.
-4. Entrar a `/admin`.
-
-En este proyecto, el admin permite gestionar los libros cargados.
+El workflow de GitHub Actions ejecuta estas comprobaciones en cada push y pull request.

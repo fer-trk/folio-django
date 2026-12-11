@@ -1,14 +1,138 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Lista de Libros</title>
-</head>
-<body>
-    <h1>Lista de Libros</h1>
-    <ul>
-    {% for libro in libros %}
-        <li><a href="{% url 'detalle_libro' libro.id %}">{{ libro.titulo }}</a></li>
-    {% endfor %}
-    </ul>
-</body>
-</html>
+{% extends "libros/base.html" %}
+
+{% block title %}Mi biblioteca — Folio{% endblock %}
+
+{% block content %}
+<div class="library-page page-shell">
+    <section class="library-intro">
+        <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> TU ESPACIO LECTOR</p>
+            <h1>Hola, {{ user.username }}<span class="lime-period">.</span></h1>
+            <p class="intro-subtitle">Cada libro guarda un mundo. Estos son los tuyos.</p>
+        </div>
+        <div class="library-mark" aria-hidden="true">
+            <span class="mark-ring"></span><span class="mark-star">✳</span>
+            <span class="mark-caption">READ<br>YOUR<br>WAY</span>
+        </div>
+    </section>
+
+    <section class="shelf-summary" aria-label="Resumen de tus estanterías">
+        <div class="summary-label">TU COLECCIÓN</div>
+        <a class="summary-item {% if not selected_status %}summary-active{% endif %}" href="{% url 'lista_libros' %}">
+            <span class="summary-count">{{ stats.total }}</span><span class="summary-name">Todos</span>
+        </a>
+        <a class="summary-item {% if selected_status == 'to_read' %}summary-active{% endif %}" href="?shelf=to_read">
+            <span class="summary-count">{{ stats.to_read }}</span><span class="summary-name">Por leer</span>
+        </a>
+        <a class="summary-item {% if selected_status == 'reading' %}summary-active{% endif %}" href="?shelf=reading">
+            <span class="summary-count">{{ stats.reading }}</span><span class="summary-name">Leyendo</span>
+        </a>
+        <a class="summary-item {% if selected_status == 'read' %}summary-active{% endif %}" href="?shelf=read">
+            <span class="summary-count">{{ stats.read }}</span><span class="summary-name">Leídos</span>
+        </a>
+        <span class="summary-flower" aria-hidden="true">✳</span>
+    </section>
+
+    <section class="catalog-section" aria-labelledby="catalog-title">
+        <div class="catalog-heading">
+            <div>
+                <p class="eyebrow eyebrow-dark">EL ARCHIVO</p>
+                <h2 id="catalog-title">{% if query %}Resultados para «{{ query }}»{% elif selected_status %}{{ page_obj.object_list.0.get_status_display|default:"Tu estantería" }}{% else %}Tu colección{% endif %}</h2>
+            </div>
+            <span class="result-count">{{ page_obj.paginator.count }} {% if page_obj.paginator.count == 1 %}libro{% else %}libros{% endif %}</span>
+        </div>
+
+        <form class="filter-bar" method="get" action="{% url 'lista_libros' %}" role="search">
+            <label class="search-field">
+                <span class="sr-only">Buscar por título, autor, ISBN o género</span>
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <input type="search" name="q" value="{{ query }}" placeholder="Título, autor, ISBN o género…">
+            </label>
+            <label class="filter-select">
+                <span class="sr-only">Filtrar por estantería</span>
+                <select name="shelf">
+                    <option value="">Todas las estanterías</option>
+                    <option value="to_read" {% if selected_status == "to_read" %}selected{% endif %}>Por leer</option>
+                    <option value="reading" {% if selected_status == "reading" %}selected{% endif %}>Leyendo</option>
+                    <option value="read" {% if selected_status == "read" %}selected{% endif %}>Leídos</option>
+                </select>
+            </label>
+            <label class="filter-select">
+                <span class="sr-only">Filtrar por género</span>
+                <select name="genre">
+                    <option value="">Todos los géneros</option>
+                    {% for genre in genres %}
+                        <option value="{{ genre.id }}" {% if selected_genre == genre.id|stringformat:"s" %}selected{% endif %}>{{ genre.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="button button-dark filter-submit" type="submit">Filtrar <span aria-hidden="true">→</span></button>
+            {% if query or selected_status or selected_genre %}
+                <a class="clear-filters" href="{% url 'lista_libros' %}">Limpiar</a>
+            {% endif %}
+        </form>
+
+        {% if libros %}
+            <div class="book-grid">
+                {% for libro in libros %}
+                    <article class="book-card">
+                        <a class="book-cover-link" href="{% url 'detalle_libro' libro.id %}" aria-label="Ver {{ libro.titulo }}">
+                            {% if libro.cover %}
+                                <img class="book-cover" src="{{ libro.cover.url }}" alt="Cubierta de {{ libro.titulo }}">
+                            {% else %}
+                                <div class="cover-fallback cover-tone-{{ forloop.counter0|add:1 }}">
+                                    <span class="fallback-mark" aria-hidden="true">✳</span>
+                                    <span class="fallback-title">{{ libro.titulo|truncatechars:34 }}</span>
+                                    <span class="fallback-author">{{ libro.autor|truncatechars:24 }}</span>
+                                    <span class="fallback-rule"></span>
+                                    <span class="fallback-brand">FOLIO&nbsp; / &nbsp;{{ forloop.counter|stringformat:"02d" }}</span>
+                                </div>
+                            {% endif %}
+                            <span class="shelf-badge shelf-{{ libro.status }}">{{ libro.get_status_display }}</span>
+                        </a>
+                        <div class="book-card-copy">
+                            <div class="book-card-topline">
+                                {% if libro.genre %}<span class="genre-label">{{ libro.genre.name }}</span>{% else %}<span class="genre-label">SIN GÉNERO</span>{% endif %}
+                                {% if libro.rating %}<span class="rating-label" aria-label="Valoración: {{ libro.rating }} de 5">★ {{ libro.rating }}</span>{% endif %}
+                            </div>
+                            <h3><a href="{% url 'detalle_libro' libro.id %}">{{ libro.titulo }}</a></h3>
+                            <p class="book-author">{{ libro.autor }}</p>
+                            <a class="card-arrow" href="{% url 'detalle_libro' libro.id %}" aria-label="Abrir {{ libro.titulo }}">↗</a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+            {% if page_obj.has_other_pages %}
+                <nav class="pagination" aria-label="Paginación">
+                    {% if page_obj.has_previous %}
+                        <a class="page-arrow" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" aria-label="Página anterior">←</a>
+                    {% else %}
+                        <span class="page-arrow page-disabled" aria-hidden="true">←</span>
+                    {% endif %}
+                    <span class="page-current">PÁGINA <strong>{{ page_obj.number }}</strong> DE {{ page_obj.paginator.num_pages }}</span>
+                    {% if page_obj.has_next %}
+                        <a class="page-arrow" href="?{% if query_string %}{{ query_string }}&amp;{% endif %}page={{ page_obj.next_page_number }}" aria-label="Página siguiente">→</a>
+                    {% else %}
+                        <span class="page-arrow page-disabled" aria-hidden="true">→</span>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% elif stats.total %}
+            <div class="empty-state empty-filtered">
+                <span class="empty-glyph" aria-hidden="true">⌕</span>
+                <h3>No encontramos ese libro.</h3>
+                <p>Prueba con otro término o limpia los filtros.</p>
+                <a class="button button-outline" href="{% url 'lista_libros' %}">Ver toda la colección</a>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-glyph" aria-hidden="true">✳</span>
+                <p class="eyebrow eyebrow-dark">PÁGINA EN BLANCO</p>
+                <h3>Todo gran viaje empieza con un libro.</h3>
+                <p>Añade el primero y empieza a crear una colección que hable de ti.</p>
+                <a class="button button-dark" href="{% url 'crear_libro' %}">Añadir mi primer libro <span aria-hidden="true">↗</span></a>
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

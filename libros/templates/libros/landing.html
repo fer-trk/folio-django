@@ -1,0 +1,43 @@
+{% extends "libros/base.html" %}
+
+{% block title %}Folio — historias que se quedan{% endblock %}
+
+{% block content %}
+<section class="landing-wrap">
+    <div class="landing-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> TU PRÓXIMA HISTORIA EMPIEZA AQUÍ</p>
+        <h1>Los libros que te <em>hacen</em> también merecen un lugar.</h1>
+        <p class="landing-description">Una biblioteca personal, hecha a tu manera. Guarda lo que lees, lo que sueñas leer y las notas que solo son tuyas.</p>
+        <div class="landing-actions">
+            <a class="button button-lime" href="{% url 'registro' %}">Crear mi biblioteca <span aria-hidden="true">↗</span></a>
+            <a class="button button-quiet" href="{% url 'login' %}">Ya tengo una cuenta <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="landing-footnote"><span class="tiny-orbit" aria-hidden="true">✳</span> Tu rincón lector. Sin ruido, sin prisa.</div>
+    </div>
+    <div class="landing-art" role="img" aria-label="Ilustración abstracta de una pila de libros">
+        <div class="art-orbit orbit-one"></div>
+        <div class="art-orbit orbit-two"></div>
+        <div class="art-stamp">A GOOD<br>PLACE TO<br>GET LOST</div>
+        <div class="art-book art-book-back">
+            <span class="art-book-label">NOTES FROM<br>THE QUIET</span>
+            <span class="art-book-symbol">✳</span>
+        </div>
+        <div class="art-book art-book-mid">
+            <span class="art-book-label">THE SHAPE<br>OF STORIES</span>
+            <span class="art-book-symbol">◌</span>
+        </div>
+        <div class="art-book art-book-front">
+            <span class="art-book-label">SOMEWHERE<br>BETWEEN<br>THE LINES</span>
+            <span class="art-book-symbol">✳</span>
+        </div>
+        <div class="art-spark spark-one">✳</div>
+        <div class="art-spark spark-two">✴</div>
+        <div class="art-caption">VOL. 01 — THE READING LIFE</div>
+    </div>
+</section>
+<section class="landing-ribbon" aria-label="Características">
+    <span>UNA ESTANTERÍA PARA CADA MOMENTO</span><i aria-hidden="true">✳</i>
+    <span>TUS NOTAS, SOLO TUYAS</span><i aria-hidden="true">✳</i>
+    <span>CADA LIBRO TIENE SU HISTORIA</span>
+</section>
+{% endblock %}

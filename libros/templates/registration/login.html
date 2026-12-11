@@ -1,0 +1,34 @@
+{% extends "libros/base.html" %}
+
+{% block title %}Entrar — Folio{% endblock %}
+
+{% block content %}
+<section class="auth-page page-shell">
+    <div class="auth-aside">
+        <span class="auth-star" aria-hidden="true">✳</span>
+        <p class="eyebrow"><span class="eyebrow-line"></span> QUÉ BUENO VERTE</p>
+        <h1>Tus historias<br>te están <em>esperando.</em></h1>
+        <p>Entra a tu espacio y vuelve justo a donde lo dejaste.</p>
+        <span class="auth-edition">FOLIO — LECTOR Nº 001</span>
+    </div>
+    <div class="auth-card">
+        <p class="eyebrow eyebrow-dark">TU BIBLIOTECA PERSONAL</p>
+        <h2>Bienvenido de vuelta.</h2>
+        <p class="auth-helper">Inicia sesión para abrir tu colección.</p>
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+            {% for field in form %}
+                <div class="field-group">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+            <button class="button button-dark auth-submit" type="submit">Entrar en mi biblioteca <span aria-hidden="true">↗</span></button>
+        </form>
+        <p class="auth-switch">¿Aún no tienes cuenta? <a href="{% url 'registro' %}">Crea la tuya <span aria-hidden="true">→</span></a></p>
+    </div>
+</section>
+{% endblock %}
