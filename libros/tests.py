@@ -1,16 +1,22 @@
 from datetime import date
+from html.parser import HTMLParser
 from io import BytesIO
+from pathlib import Path
+import re
 from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
 from .forms import BookForm
 from .models import Genre, Libro, validate_isbn
+
+
+FOLIO_CSS = Path(__file__).resolve().parent / "static" / "libros" / "css" / "folio.css"
 
 
 def isbn13(number):
@@ -20,6 +26,145 @@ def isbn13(number):
         for index, digit in enumerate(prefix)
     )
     return f"{prefix}{(10 - checksum % 10) % 10}"
+
+
+def color_luminance(color):
+    channels = [int(color[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+    linear = [
+        channel / 12.92 if channel <= 0.04045 else ((channel + 0.055) / 1.055) ** 2.4
+        for channel in channels
+    ]
+    return sum(channel * weight for channel, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+
+def contrast_ratio(first, second):
+    lighter, darker = sorted((color_luminance(first), color_luminance(second)), reverse=True)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+def css_declarations(css, selector):
+    match = re.search(rf"{re.escape(selector)}\s*\{{([^}}]+)\}}", css)
+    if not match:
+        raise AssertionError(f"CSS selector is missing: {selector}")
+    return dict(
+        re.findall(r"(?:^|;)\s*(color|background)\s*:\s*(#[0-9a-fA-F]{6})", match.group(1))
+    )
+
+
+class AccessibilityDesignTests(SimpleTestCase):
+    def test_core_text_and_focus_colors_meet_wcag_contrast_thresholds(self):
+        css = FOLIO_CSS.read_text(encoding="utf-8")
+        root = re.search(r":root\s*\{([^}]+)\}", css).group(1)
+        tokens = dict(re.findall(r"(--[\w-]+)\s*:\s*(#[0-9a-fA-F]{6})", root))
+        for text, surface in (
+            ("--muted-on-paper", "--paper"),
+            ("--muted-on-paper", "--paper-deep"),
+            ("--muted-on-dark", "--night"),
+            ("--muted-on-dark", "--night-raised"),
+        ):
+            with self.subTest(text=text, surface=surface):
+                self.assertGreaterEqual(
+                    contrast_ratio(tokens[text], tokens[surface]),
+                    4.5,
+                )
+        for surface in ("--paper", "--paper-deep", "--lime"):
+            with self.subTest(focus_surface=surface):
+                self.assertGreaterEqual(
+                    contrast_ratio(tokens["--focus-light"], tokens[surface]),
+                    3,
+                )
+        for surface in ("#f5f2e9", "--paper-deep"):
+            with self.subTest(control_surface=surface):
+                background = tokens.get(surface, surface)
+                self.assertGreaterEqual(
+                    contrast_ratio(tokens["--control-border"], background),
+                    3,
+                )
+
+    def test_cover_and_reading_status_text_meets_normal_text_contrast(self):
+        css = FOLIO_CSS.read_text(encoding="utf-8")
+        for selector in (
+            ".cover-tone-1",
+            ".cover-tone-2",
+            ".cover-tone-3",
+            ".cover-tone-4",
+            ".cover-tone-5",
+            ".cover-tone-6",
+            ".shelf-reading",
+            ".shelf-read",
+            ".shelf-to_read",
+        ):
+            declarations = css_declarations(css, selector)
+            with self.subTest(selector=selector):
+                self.assertGreaterEqual(
+                    contrast_ratio(declarations["color"], declarations["background"]),
+                    4.5,
+                )
+        self.assertIn("@media (prefers-reduced-motion: reduce)", css)
+        self.assertIn("@media (forced-colors: active)", css)
+
+
+class AccessibilityMarkupParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.ids = []
+        self.labels = []
+        self.controls = []
+        self.links = []
+        self.buttons = []
+        self.images = []
+        self.headings = []
+        self.landmarks = []
+        self.skip_link = False
+        self.main = None
+        self._active_links = []
+        self._active_buttons = []
+        self._in_title = False
+        self.title = []
+        self.language = None
+
+    def handle_starttag(self, tag, attributes):
+        attrs = dict(attributes)
+        if tag == "html":
+            self.language = attrs.get("lang")
+        if tag == "title":
+            self._in_title = True
+        if attrs.get("id"):
+            self.ids.append(attrs["id"])
+        if tag == "label" and attrs.get("for"):
+            self.labels.append(attrs["for"])
+        if tag in {"input", "select", "textarea"} and attrs.get("type") != "hidden":
+            self.controls.append(attrs)
+        if tag == "a":
+            self._active_links.append({"attrs": attrs, "text": []})
+        if tag == "button":
+            self._active_buttons.append({"attrs": attrs, "text": []})
+        if tag == "img":
+            self.images.append(attrs)
+        if tag in {"h1", "h2", "h3", "h4", "h5", "h6"}:
+            self.headings.append(tag)
+        if tag == "nav":
+            self.landmarks.append(attrs.get("aria-label") or attrs.get("aria-labelledby"))
+        if tag == "main":
+            self.main = attrs
+        if tag == "a" and attrs.get("href") == "#contenido":
+            self.skip_link = True
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title.append(data)
+        for link in self._active_links:
+            link["text"].append(data)
+        for button in self._active_buttons:
+            button["text"].append(data)
+
+    def handle_endtag(self, tag):
+        if tag == "a" and self._active_links:
+            self.links.append(self._active_links.pop())
+        if tag == "button" and self._active_buttons:
+            self.buttons.append(self._active_buttons.pop())
+        if tag == "title":
+            self._in_title = False
 
 
 class ISBNValidationTests(TestCase):
@@ -114,6 +259,72 @@ class LibraryFlowTests(TestCase):
         }
         data.update(overrides)
         return data
+
+    def assert_accessible_page_shell(self, response):
+        parser = AccessibilityMarkupParser()
+        parser.feed(response.content.decode(response.charset))
+        self.assertTrue(parser.skip_link, "Every page needs a skip-to-content link.")
+        self.assertEqual(parser.language, "es")
+        self.assertTrue("".join(parser.title).strip())
+        self.assertIsNotNone(parser.main)
+        self.assertEqual(parser.main.get("id"), "contenido")
+        self.assertEqual(parser.main.get("tabindex"), "-1")
+        self.assertEqual(parser.landmarks, ["Navegación principal"])
+        self.assertEqual(parser.headings.count("h1"), 1)
+        self.assertEqual(len(parser.ids), len(set(parser.ids)), "HTML IDs must be unique.")
+        for link in parser.links:
+            name = link["attrs"].get("aria-label", "").strip()
+            name += "".join(link["text"]).strip()
+            self.assertTrue(name, f"Link has no accessible name: {link['attrs']}")
+        for button in parser.buttons:
+            name = button["attrs"].get("aria-label", "").strip()
+            name += "".join(button["text"]).strip()
+            self.assertTrue(name, f"Button has no accessible name: {button['attrs']}")
+        for image in parser.images:
+            self.assertIn("alt", image, "Images need an alt attribute, including decorative images.")
+        for control in parser.controls:
+            control_id = control.get("id")
+            named = control.get("aria-label") or control.get("aria-labelledby")
+            self.assertTrue(control_id or named, f"Form control needs an ID or accessible name: {control}")
+            self.assertTrue(
+                named or control_id in parser.labels,
+                f"Form control must have a programmatically associated label: {control}",
+            )
+            for description_id in control.get("aria-describedby", "").split():
+                self.assertIn(description_id, parser.ids, f"Missing description target: {description_id}")
+
+    def test_public_and_authenticated_pages_have_accessible_shells_and_names(self):
+        public_responses = (
+            self.client.get(reverse("inicio")),
+            self.client.get(reverse("login")),
+            self.client.get(reverse("registro")),
+        )
+        for response in public_responses:
+            with self.subTest(path=response.request["PATH_INFO"]):
+                self.assert_accessible_page_shell(response)
+
+        self.client.force_login(self.reader)
+        book = self.create_book()
+        protected_responses = (
+            self.client.get(reverse("lista_libros")),
+            self.client.get(reverse("detalle_libro", args=[book.pk])),
+            self.client.get(reverse("crear_libro")),
+            self.client.get(reverse("editar_libro", args=[book.pk])),
+            self.client.get(reverse("eliminar_libro", args=[book.pk])),
+        )
+        for response in protected_responses:
+            with self.subTest(path=response.request["PATH_INFO"]):
+                self.assert_accessible_page_shell(response)
+
+    def test_invalid_book_submission_exposes_linked_errors_and_focus_target(self):
+        self.client.force_login(self.reader)
+        response = self.client.post(reverse("crear_libro"), {})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'data-error-summary')
+        self.assertContains(response, 'href="#id_titulo"')
+        self.assertContains(response, 'aria-invalid="true"')
+        self.assertContains(response, 'aria-describedby="error-titulo"')
+        self.assert_accessible_page_shell(response)
 
     def test_anonymous_visitors_are_sent_to_login(self):
         response = self.client.get(reverse("lista_libros"))

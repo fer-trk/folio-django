@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="{% static 'libros/css/folio.css' %}">
     {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
     <header class="site-header">
         <nav class="nav-shell" aria-label="Navegación principal">
@@ -20,7 +20,7 @@
             </a>
             <div class="nav-links">
                 {% if user.is_authenticated %}
-                    <a class="nav-link" href="{% url 'lista_libros' %}">Mi biblioteca</a>
+                    <a class="nav-link" href="{% url 'lista_libros' %}"{% if request.resolver_match.url_name == "lista_libros" %} aria-current="page"{% endif %}>Mi biblioteca</a>
                     <a class="nav-cta" href="{% url 'crear_libro' %}">
                         <span aria-hidden="true">＋</span> Añadir libro
                     </a>
@@ -37,15 +37,14 @@
         </nav>
     </header>
 
-    {% if messages %}
-        <div class="message-stack" aria-live="polite">
+    <main id="contenido" tabindex="-1">
+        {% if messages %}
+        <div class="message-stack" role="region" aria-label="Notificaciones">
             {% for message in messages %}
-                <div class="message message-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>
+                <div class="message message-{{ message.tags|default:'info' }}" role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}" aria-atomic="true">{{ message }}</div>
             {% endfor %}
         </div>
-    {% endif %}
-
-    <main id="contenido">
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 
@@ -56,5 +55,6 @@
         <p>Un lugar propio para todas las historias que te encuentran.</p>
         <span class="footer-note">HECHO PARA LEER DESPACIO <span aria-hidden="true">✳</span></span>
     </footer>
+    <script src="{% static 'libros/js/folio.js' %}" defer></script>
 </body>
 </html>

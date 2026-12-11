@@ -8,9 +8,9 @@
     <article class="detail-layout">
         <div class="detail-cover-wrap">
             {% if libro.cover %}
-                <img class="detail-cover" src="{{ libro.cover.url }}" alt="Cubierta de {{ libro.titulo }}">
+                <img class="detail-cover" src="{{ libro.cover.url }}" alt="Cubierta de «{{ libro.titulo }}», de {{ libro.autor }}">
             {% else %}
-                <div class="detail-cover cover-fallback cover-tone-2" role="img" aria-label="Sin imagen de cubierta para {{ libro.titulo }}">
+                <div class="detail-cover cover-fallback cover-tone-2" role="img" aria-label="Cubierta ilustrada de «{{ libro.titulo }}», de {{ libro.autor }}">
                     <span class="fallback-mark" aria-hidden="true">✳</span>
                     <span class="fallback-title">{{ libro.titulo }}</span>
                     <span class="fallback-author">{{ libro.autor }}</span>
@@ -31,7 +31,7 @@
             <dl class="book-facts">
                 <div><dt>PUBLICADO</dt><dd>{{ libro.fecha_publicacion|date:"Y" }}</dd></div>
                 <div><dt>ISBN</dt><dd>{{ libro.isbn }}</dd></div>
-                {% if libro.rating %}<div><dt>MI VALORACIÓN</dt><dd class="detail-rating">★ {{ libro.rating }} <span>/ 5</span></dd></div>{% endif %}
+                {% if libro.rating %}<div><dt>MI VALORACIÓN</dt><dd class="detail-rating"><span aria-hidden="true">★</span> {{ libro.rating }} de 5</dd></div>{% endif %}
             </dl>
             {% if libro.descripcion %}
                 <section class="detail-text">

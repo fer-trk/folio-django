@@ -5,6 +5,7 @@ from django.urls import include, path
 from django.conf.urls.static import static
 from django.views.generic import RedirectView
 
+from libros.forms import LoginForm
 from libros import views as libro_views
 
 urlpatterns = [
@@ -18,7 +19,7 @@ urlpatterns = [
     ),
     path(
         "accounts/login/",
-        LoginView.as_view(template_name="registration/login.html"),
+        LoginView.as_view(template_name="registration/login.html", authentication_form=LoginForm),
         name="login",
     ),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),

@@ -1,0 +1,16 @@
+{% if form.errors %}
+    <div class="form-error-summary" data-error-summary tabindex="-1" role="region" aria-labelledby="form-errors-title">
+        <h3 id="form-errors-title">Revisa el formulario</h3>
+        <p>Hay datos que necesitan tu atención. Selecciona un campo para corregirlo.</p>
+        <ul>
+            {% for error in form.non_field_errors %}
+                <li>{{ error }}</li>
+            {% endfor %}
+            {% for field in form %}
+                {% for error in field.errors %}
+                    <li><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ error }}</a></li>
+                {% endfor %}
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}

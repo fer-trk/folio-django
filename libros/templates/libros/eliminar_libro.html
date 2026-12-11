@@ -4,10 +4,10 @@
 
 {% block content %}
 <div class="page-shell confirm-page">
-    <div class="confirm-card">
+    <section class="confirm-card" aria-labelledby="confirm-title">
         <span class="confirm-symbol" aria-hidden="true">✳</span>
         <p class="eyebrow eyebrow-dark">UNA DECISIÓN PEQUEÑA</p>
-        <h1>¿Retiramos <em>{{ libro.titulo }}</em>?</h1>
+        <h1 id="confirm-title">¿Retiramos <em>{{ libro.titulo }}</em>?</h1>
         <p>Este libro dejará tu biblioteca personal. Esta acción no se puede deshacer.</p>
         <div class="confirm-book">{{ libro.autor }} <span>·</span> {{ libro.get_status_display }}</div>
         <form method="post" class="confirm-actions">
@@ -15,6 +15,6 @@
             <button class="button button-danger" type="submit">Sí, retirar libro</button>
             <a class="button button-outline" href="{% url 'detalle_libro' libro.id %}">No, conservarlo</a>
         </form>
-    </div>
+    </section>
 </div>
 {% endblock %}

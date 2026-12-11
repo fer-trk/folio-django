@@ -81,3 +81,18 @@ python manage.py test
 ```
 
 El workflow de GitHub Actions ejecuta estas comprobaciones en cada push y pull request.
+
+## Accesibilidad: objetivo y alcance
+
+Folio usa **WCAG 2.2 nivel AA como objetivo de diseño**, con especial atención a navegación por teclado, foco perceptible, contraste, etiquetas y errores de formularios, nombres accesibles, reflujo en pantallas estrechas y movimiento reducido. La norma europea de referencia para productos y servicios TIC es EN 301 549; su versión armonizada para sitios y aplicaciones del sector público recoge los criterios WCAG 2.1 AA y contiene requisitos adicionales que deben evaluarse según el producto o servicio. Se pretende que la interfaz sirva de base accesible, no se declara que esta versión cumpla íntegramente WCAG, EN 301 549 ni todas las obligaciones legales aplicables.
+
+La obligación jurídica depende de quién presta el servicio y de su naturaleza. El **Real Decreto 1112/2018** se dirige a sitios y aplicaciones del sector público. La **Ley 11/2023**, que transpone la Directiva europea de accesibilidad, abarca determinados productos y servicios y contempla condiciones y excepciones propias. Que una web sea una biblioteca personal no permite concluir por sí solo si está dentro o fuera del ámbito de esas normas. Antes de ofrecerla como servicio regulado, contratar con una entidad pública o publicar una declaración formal, el responsable debe determinar su ámbito legal y evaluar todos los requisitos pertinentes. Este proyecto no incluye una declaración de accesibilidad ni asesoramiento jurídico.
+
+Los tests automáticos comprueban aspectos estructurales del HTML renderizado y algunos comportamientos de formularios; las relaciones de contraste incluidas en la validación se calculan frente a los umbrales de WCAG. Esos controles no demuestran conformidad completa: faltan una revisión experta de todas las pantallas, una auditoría manual de teclado y tecnologías de asistencia (incluidos lector de pantalla y ampliación), y pruebas representativas con personas usuarias con discapacidad. No se debe presentar la aplicación como “100 % accesible” basándose solo en estos resultados.
+
+Referencias oficiales:
+
+- [Real Decreto 1112/2018 (BOE)](https://www.boe.es/buscar/doc.php?id=BOE-A-2018-12699)
+- [Ley 11/2023 (BOE)](https://www.boe.es/buscar/doc.php?id=BOE-A-2023-11022)
+- [EN 301 549 V3.2.1 en la decisión europea de normas armonizadas](https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02018D2048-20210812)
+- [WCAG 2.2 (W3C)](https://www.w3.org/TR/WCAG22/)
