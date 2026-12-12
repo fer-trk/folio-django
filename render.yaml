@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: folio-demo
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: python -m pip install -r requirements.txt && python manage.py collectstatic --no-input
+    startCommand: python manage.py migrate --noinput && python -m gunicorn sistema_libros.wsgi:application --bind 0.0.0.0:$PORT
+    healthCheckPath: /
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: FOLIO_EPHEMERAL_DEMO
+        value: "true"
+      - key: DATABASE_PATH
+        value: /tmp/folio-demo.sqlite3
+      - key: MEDIA_ROOT
+        value: /tmp/folio-media

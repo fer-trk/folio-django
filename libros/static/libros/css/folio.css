@@ -119,6 +119,17 @@ img { display: block; max-width: 100%; }
 .message { padding: 15px 18px; margin-bottom: 10px; color: var(--ink); background: var(--lime); box-shadow: 0 12px 34px rgba(0,0,0,.2); font-size: 14px; }
 .message-error { color: #fff; background: #9c3d2c; }
 .message-warning { background: #f4c778; }
+.demo-notice {
+    width: min(1240px, calc(100% - 72px));
+    margin: 20px auto 0;
+    padding: 16px 20px;
+    color: #332600;
+    background: #f4d28d;
+    border-left: 4px solid #6b4a00;
+    font-size: 14px;
+    line-height: 1.55;
+}
+.demo-notice strong { display: block; margin-bottom: 3px; }
 
 main { min-height: calc(100vh - 166px); }
 .site-footer {
@@ -678,7 +689,7 @@ input, select, textarea { accent-color: var(--focus-light); }
     .detail-layout { grid-template-columns: minmax(220px, .75fr) 1.25fr; gap: 42px; }
 }
 @media (max-width: 650px) {
-    .nav-shell, .page-shell, .landing-wrap { width: min(100% - 36px, 520px); }
+    .nav-shell, .page-shell, .landing-wrap, .demo-notice { width: min(100% - 36px, 520px); }
     .nav-shell { min-height: 0; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
     .wordmark { font-size: 19px; }
     .nav-links { min-width: 0; flex: 1; flex-wrap: wrap; justify-content: flex-end; gap: 4px 8px; }

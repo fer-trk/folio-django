@@ -39,6 +39,13 @@
     </header>
 
     <main id="contenido" tabindex="-1">
+        {% if folio_ephemeral_demo %}
+        <aside class="demo-notice" role="note" aria-label="Aviso de demo temporal">
+            <strong>Demo gratuita y temporal.</strong>
+            La base de datos y las cubiertas usan almacenamiento efímero y pueden desaparecer cuando el servicio se reinicie, se suspenda o se vuelva a desplegar.
+            Usa solo datos ficticios: no introduzcas información personal ni reutilices contraseñas.
+        </aside>
+        {% endif %}
         {% if messages %}
         <div class="message-stack" role="region" aria-label="Notificaciones">
             {% for message in messages %}

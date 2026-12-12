@@ -84,7 +84,7 @@ Las vistas restringen sus consultas al usuario autenticado antes de mostrar o mo
 - El campo `Libro.owner` admite `NULL` únicamente para conservar registros históricos cuando una migración no puede atribuirlos con seguridad. Las vistas normales no muestran registros sin propietario.
 - El ISBN es único globalmente, no por usuario: dos cuentas no pueden registrar el mismo valor ISBN en la misma base de datos.
 
-Las cubiertas se guardan bajo `media/covers/<id-de-cuenta>/`; esa ruta organiza los archivos, pero **no es por sí sola un control de autorización**. En desarrollo Django las sirve cuando `DEBUG` está activo. Para una instalación pública que requiera que las cubiertas sean privadas, hay que configurar almacenamiento y entrega con control de acceso; este repositorio no implementa una capa privada de media.
+Las cubiertas se guardan bajo `media/covers/<id-de-cuenta>/` y se sirven mediante una vista autenticada que comprueba la propiedad del libro. La ruta de archivo no es por sí sola un control de autorización: no expongas `MEDIA_ROOT` con un servidor de ficheros público sin implementar permisos equivalentes.
 
 ## Accesibilidad y alcance legal
 
@@ -106,6 +106,7 @@ Referencias oficiales:
 - Python compatible con Django 5.2; el workflow de CI ejecuta Python 3.12.
 - Django **5.2.20**.
 - Pillow **12.3.0** para procesar imágenes de cubiertas.
+- `dj-database-url`, `psycopg`, `gunicorn` y WhiteNoise para PostgreSQL, servidor WSGI y estáticos en Render.
 - `asgiref`, `sqlparse` y `tzdata`, también fijados en `requirements.txt`.
 - SQLite por defecto; no se requiere Node.js, servicio de correo, API externa ni cuenta de terceros para ejecutar Folio localmente.
 
@@ -156,14 +157,24 @@ La ruta antigua `/libros/` redirige a la biblioteca actual `/biblioteca/`. La ba
 | --- | --- |
 | `DJANGO_DEBUG` | Por defecto `true`. En `false` se activa la configuración de seguridad de producción. |
 | `DJANGO_SECRET_KEY` | Obligatoria cuando `DJANGO_DEBUG=false`; en desarrollo se usa una clave local fija que no sirve para producción. |
-| `DJANGO_ALLOWED_HOSTS` | Hosts permitidos separados por comas. Por defecto: `localhost,127.0.0.1`. |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | Orígenes CSRF separados por comas, con esquema, por ejemplo `https://biblioteca.example.com`. |
-| `DATABASE_PATH` | Ruta opcional a una base SQLite distinta de `db.sqlite3`. |
-| `MEDIA_ROOT` | Directorio de datos de las cubiertas; por defecto `media/`. Debe persistir en el entorno que despliegues. |
+| `DJANGO_ALLOWED_HOSTS` | Hosts permitidos separados por comas. Por defecto incluye `localhost`, `127.0.0.1` y el hostname que Render expone en `RENDER_EXTERNAL_HOSTNAME`, si existe. |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Orígenes CSRF separados por comas, con esquema, por ejemplo `https://biblioteca.example.com`. En Render se añade automáticamente el origen HTTPS del servicio. |
+| `DATABASE_URL` | URL PostgreSQL opcional para usar la base de datos configurada por el despliegue. Fuera de desarrollo se exige, salvo que se active explícitamente el modo demo efímero. |
+| `DATABASE_PATH` | Ruta opcional de SQLite; se usa en desarrollo o en el modo demo efímero, no como almacenamiento durable. |
+| `MEDIA_ROOT` | Directorio de cubiertas; por defecto `media/`. Debe tener almacenamiento persistente en una instalación que conserve archivos. |
+| `FOLIO_EPHEMERAL_DEMO` | Por defecto `false`. Solo permite SQLite sin `DATABASE_URL` cuando se activa conscientemente; `render.yaml` lo activa para la demo gratuita y muestra un aviso de pérdida de datos. |
 
-Con `DJANGO_DEBUG=false`, Folio activa redirección HTTPS, cookies seguras y HSTS (un año, incluyendo subdominios y preload). Configura una clave fuerte, hosts exactos y orígenes HTTPS antes de publicar. Si hay un proxy TLS delante de Django, revisa su configuración para que el esquema HTTPS se comunique correctamente. Ejecuta `python manage.py check --deploy` como comprobación adicional de despliegue; puede señalar configuraciones que dependen de la infraestructura.
+Con `DJANGO_DEBUG=false`, Folio activa redirección HTTPS, cookies seguras, HSTS y el reconocimiento del proxy TLS de Render. Configura una clave fuerte, hosts exactos y orígenes HTTPS antes de publicar. Ejecuta `python manage.py check --deploy` como comprobación adicional; puede señalar configuraciones que dependen de la infraestructura.
 
-SQLite y almacenamiento local son adecuados para desarrollo y demos con almacenamiento persistente. El repositorio no configura una base de datos gestionada, almacenamiento de medios, correo transaccional, proxy, servidor WSGI/ASGI ni despliegue público. Planifica esos componentes antes de ofrecer el servicio a terceros.
+## Demo gratuita en Render: solo datos ficticios
+
+El [`render.yaml`](render.yaml) define **un único servicio web gratuito** en Frankfurt, sin Postgres ni disco persistente. El build instala dependencias y recopila estáticos con WhiteNoise; al arrancar, se aplican migraciones y Gunicorn sirve Django. Render genera `DJANGO_SECRET_KEY`; `DJANGO_DEBUG=false` mantiene activa la configuración de producción y `FOLIO_EPHEMERAL_DEMO=true` permite SQLite de forma explícita para esta demo.
+
+**No uses esta demo para información real o privada.** La base SQLite y las cubiertas se guardan en `/tmp` del servicio gratuito. Render puede suspender el servicio tras inactividad y su sistema de archivos es efímero: los datos pueden desaparecer al suspender, reiniciar o volver a desplegar. La demo muestra un aviso visible en todas las páginas; usa cuentas, libros, notas y contraseñas exclusivamente ficticios, y no reutilices una contraseña personal. El arranque vuelve a ejecutar `migrate`, pero eso no restaura los datos eliminados.
+
+Para aplicarla, conecta el repositorio en Render y crea una instancia de Blueprint usando `render.yaml`. El hostname generado se incorpora a `ALLOWED_HOSTS` y `CSRF_TRUSTED_ORIGINS`; no se guardan secretos en el repositorio. La disponibilidad gratuita puede implicar espera al reactivar el servicio.
+
+Este perfil **no es apropiado para producción ni garantiza conservación, disponibilidad o copias de seguridad**. Render indica que sus servicios gratuitos tienen limitaciones y que las bases PostgreSQL gratuitas caducan; por eso esta configuración no crea una base gratuita aparte. Una instalación con datos reales necesita, como mínimo, una base PostgreSQL durable y almacenamiento persistente o de objetos para cubiertas, con costes y política de copias de seguridad revisados antes de crear recursos. El proyecto no aprovisiona esos recursos ni elige planes de pago.
 
 ## Datos, migraciones y archivos
 
@@ -182,7 +193,7 @@ Las migraciones relevantes:
 - `0003_rating_constraint`: limita las valoraciones a 1–5 también en la base de datos.
 - `0004_libro_read_at_booktag_libro_tags_readinggoal_and_more`: añade fecha de finalización, objetivos, etiquetas, listas y notas. Para libros que ya estaban en **Leído**, usa su última fecha de actualización como fecha inicial de finalización.
 
-`db.sqlite3`, `media/`, `staticfiles/`, entornos virtuales y bytecode están ignorados por Git. En producción, conserva y respalda la base de datos y los medios de forma independiente al código. La ruta de medios incluye el ID del usuario, pero la entrega de cubiertas no incorpora autorización privada.
+`db.sqlite3`, `media/`, `staticfiles/`, entornos virtuales y bytecode están ignorados por Git. En una instalación durable, conserva y respalda la base de datos y los medios de forma independiente al código. La demo Render usa rutas temporales y puede perder datos; no la trates como respaldo.
 
 ## Rutas principales
 
@@ -233,9 +244,12 @@ La suite cubre validación ISBN y valoraciones, registros y sesiones, propiedad 
 │   ├── urls.py                    # Rutas de biblioteca
 │   └── views.py                   # Consultas y flujos autenticados
 ├── sistema_libros/
+│   ├── context_processors.py     # Aviso visible para la demo efímera
 │   ├── settings.py                # Configuración por entorno
-│   └── urls.py                    # Rutas principales
+│   └── urls.py                    # Rutas principales y cubiertas privadas
 ├── .env.example                   # Nombres de variables; no se carga automáticamente
+├── .python-version                # Runtime de Python para Render
+├── render.yaml                    # Blueprint gratuito con SQLite efímera
 ├── manage.py
 └── requirements.txt               # Dependencias fijadas
 ```
@@ -249,7 +263,8 @@ Para una demo representativa, crea una cuenta de prueba y añade libros con vari
 - **`ImproperlyConfigured: DJANGO_SECRET_KEY must be set`**: define `DJANGO_SECRET_KEY` para el proceso antes de ejecutar con `DJANGO_DEBUG=false`. No reutilices la clave local de desarrollo.
 - **`DisallowedHost`**: añade el hostname exacto a `DJANGO_ALLOWED_HOSTS`, separado por comas.
 - **Error CSRF al enviar un formulario**: define `DJANGO_CSRF_TRUSTED_ORIGINS` con el origen completo y su esquema (`https://...`) cuando la aplicación se sirva desde otro host.
-- **No aparecen los géneros o las tablas**: ejecuta `python manage.py migrate` y confirma que `DATABASE_PATH` apunta a la base prevista.
+- **`DATABASE_URL must be set`**: en una ejecución con `DJANGO_DEBUG=false`, configura PostgreSQL en `DATABASE_URL` o activa `FOLIO_EPHEMERAL_DEMO=true` solo para una demo temporal sin datos reales.
+- **No aparecen los géneros o las tablas**: ejecuta `python manage.py migrate` y confirma que `DATABASE_URL` o `DATABASE_PATH` apunta a la base prevista.
 - **Una biblioteca histórica aparece vacía**: si había más de una cuenta al aplicar `0002`, los libros sin propietario quedaron sin asignar a propósito. Revisa y asigna cada registro con criterio antes de exponerlo; no los vincules automáticamente a una cuenta elegida al azar.
 - **Una cubierta no se muestra en producción**: Django solo sirve medios automáticamente durante desarrollo. Configura almacenamiento y entrega persistentes en el despliegue; protege el acceso si la privacidad de la imagen es un requisito.
 - **Cambios de CSS no aparecen**: comprueba que estás cargando el checkout correcto y que el navegador no conserva una versión en caché. Para despliegues, configura el servicio de estáticos y ejecuta `python manage.py collectstatic` cuando corresponda.

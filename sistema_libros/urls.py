@@ -24,6 +24,11 @@ urlpatterns = [
     ),
     path("accounts/logout/", LogoutView.as_view(), name="logout"),
     path("accounts/signup/", libro_views.registro, name="registro"),
+    path(
+        "media/covers/<int:owner_id>/<str:filename>",
+        libro_views.cover_image,
+        name="cover_image",
+    ),
 ]
 
 if settings.DEBUG:

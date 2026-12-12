@@ -103,6 +103,14 @@ class AccessibilityDesignTests(SimpleTestCase):
         self.assertIn("@media (prefers-reduced-motion: reduce)", css)
         self.assertIn("@media (forced-colors: active)", css)
 
+    def test_ephemeral_demo_notice_meets_normal_text_contrast(self):
+        css = FOLIO_CSS.read_text(encoding="utf-8")
+        declarations = css_declarations(css, ".demo-notice")
+        self.assertGreaterEqual(
+            contrast_ratio(declarations["color"], declarations["background"]),
+            4.5,
+        )
+
 
 class AccessibilityMarkupParser(HTMLParser):
     def __init__(self):
@@ -518,6 +526,13 @@ class LibraryFlowTests(TestCase):
         )
         self.assertRedirects(response, reverse("lista_libros"))
 
+    @override_settings(FOLIO_EPHEMERAL_DEMO=True)
+    def test_ephemeral_demo_displays_a_data_loss_notice(self):
+        response = self.client.get(reverse("inicio"))
+        self.assertContains(response, "Demo gratuita y temporal.")
+        self.assertContains(response, "Usa solo datos ficticios")
+        self.assert_accessible_page_shell(response)
+
     def test_signed_out_navigation_has_distinct_auth_actions_and_one_landing_cta(self):
         response = self.client.get(reverse("inicio"))
         parser = AccessibilityMarkupParser()
@@ -662,6 +677,34 @@ class LibraryFlowTests(TestCase):
                 book = Libro.objects.get(isbn=isbn13(87))
                 self.assertTrue(book.cover.name.startswith(f"covers/{self.reader.pk}/"))
                 self.assertTrue(book.cover.storage.exists(book.cover.name))
+
+    def test_book_covers_are_only_served_to_their_owner(self):
+        image_bytes = BytesIO()
+        Image.new("RGB", (4, 6), color=(70, 90, 60)).save(image_bytes, format="PNG")
+        image_content = image_bytes.getvalue()
+        book = self.create_book()
+
+        with TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                book.cover.save(
+                    "cover.png",
+                    SimpleUploadedFile("cover.png", image_content, content_type="image/png"),
+                    save=True,
+                )
+                url = book.cover.url
+
+                self.client.force_login(self.reader)
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response["Content-Type"], "image/png")
+                self.assertEqual(response["Cache-Control"], "private, no-store")
+                self.assertEqual(b"".join(response.streaming_content), image_content)
+
+                self.client.force_login(self.other_reader)
+                self.assertEqual(self.client.get(url).status_code, 404)
+
+                self.client.logout()
+                self.assertEqual(self.client.get(url).status_code, 302)
 
     def test_book_form_rejects_an_invalid_isbn(self):
         form = BookForm(

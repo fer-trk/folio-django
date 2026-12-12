@@ -1,11 +1,14 @@
+import mimetypes
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Avg, Count, Q
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from .forms import BookForm, BookNoteForm, BookTagForm, ReadingGoalForm, ReadingListForm, SignupForm
 from .models import BookNote, BookTag, Genre, Libro, ReadingGoal, ReadingList
@@ -75,6 +78,27 @@ def lista_libros(request):
             "recommendations": recommendations,
         },
     )
+
+
+@login_required
+@require_GET
+def cover_image(request, owner_id, filename):
+    if owner_id != request.user.pk:
+        raise Http404
+
+    cover_name = f"covers/{owner_id}/{filename}"
+    if not Libro.objects.filter(owner=request.user, cover=cover_name).exists():
+        raise Http404
+
+    storage = Libro._meta.get_field("cover").storage
+    try:
+        image = storage.open(cover_name, "rb")
+    except FileNotFoundError as error:
+        raise Http404 from error
+    content_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    response = FileResponse(image, content_type=content_type)
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 def _recommend_books(user):
